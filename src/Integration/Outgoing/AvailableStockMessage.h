@@ -11,5 +11,6 @@ namespace Reservation
         std::string requestId;
         std::string productId;
         int availableQuantity;
+        int availableQuantity = 0;
     };
 }
