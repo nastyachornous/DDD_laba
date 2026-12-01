@@ -1,3 +1,4 @@
+#include <stdexcept>
 #include <gtest/gtest.h>
 
 #include "../../src/Infrastructure/Persistence/Messages/OutgoingMessageRepository.h"
@@ -279,4 +280,105 @@ TEST(AvailableStockMessageSerializerTests, SerializesZeroQuantity)
     const nlohmann::json parsed = nlohmann::json::parse(json);
 
     EXPECT_EQ(parsed["availableQuantity"], 0);
+}
+
+
+// Тести десеріалізації повідомлення
+
+TEST(AvailableStockMessageSerializerTests, DeserializesValidJson)
+{
+    const std::string json =
+        R"({
+            "messageId": "MSG-300",
+            "contractVersion": "1.0",
+            "requestId": "REQ-300",
+            "productId": "PRODUCT-300",
+            "availableQuantity": 20
+        })";
+
+    const auto message =
+        AvailableStockMessageSerializer::deserialize(json);
+
+    EXPECT_EQ(message.messageId, "MSG-300");
+    EXPECT_EQ(message.contractVersion, "1.0");
+    EXPECT_EQ(message.requestId, "REQ-300");
+    EXPECT_EQ(message.productId, "PRODUCT-300");
+    EXPECT_EQ(message.availableQuantity, 20);
+}
+
+TEST(AvailableStockMessageSerializerTests, RejectsInvalidJson)
+{
+    const std::string json = "{ invalid json }";
+
+    EXPECT_THROW(
+        AvailableStockMessageSerializer::deserialize(json),
+        nlohmann::json::parse_error
+    );
+}
+
+TEST(AvailableStockMessageSerializerTests, RejectsMissingRequiredField)
+{
+    const std::string json =
+        R"({
+            "messageId": "MSG-301",
+            "contractVersion": "1.0",
+            "requestId": "REQ-301",
+            "productId": "PRODUCT-301"
+        })";
+
+    EXPECT_THROW(
+        AvailableStockMessageSerializer::deserialize(json),
+        std::invalid_argument
+    );
+}
+
+TEST(AvailableStockMessageSerializerTests, RejectsInvalidFieldType)
+{
+    const std::string json =
+        R"({
+            "messageId": "MSG-302",
+            "contractVersion": "1.0",
+            "requestId": "REQ-302",
+            "productId": "PRODUCT-302",
+            "availableQuantity": "twenty"
+        })";
+
+    EXPECT_THROW(
+        AvailableStockMessageSerializer::deserialize(json),
+        std::invalid_argument
+    );
+}
+
+TEST(AvailableStockMessageSerializerTests, RejectsUnknownContractVersion)
+{
+    const std::string json =
+        R"({
+            "messageId": "MSG-303",
+            "contractVersion": "2.0",
+            "requestId": "REQ-303",
+            "productId": "PRODUCT-303",
+            "availableQuantity": 20
+        })";
+
+    EXPECT_THROW(
+        AvailableStockMessageSerializer::deserialize(json),
+        std::invalid_argument
+    );
+}
+
+TEST(AvailableStockMessageSerializerTests, RejectsNegativeQuantity)
+{
+    const std::string json =
+        R"({
+            "messageId": "MSG-304",
+            "contractVersion": "1.0",
+            "requestId": "REQ-304",
+            "productId": "PRODUCT-304",
+            "availableQuantity": -5
+        })";
+
+    EXPECT_THROW(
+        AvailableStockMessageSerializer::deserialize(json),
+        std::invalid_argument
+    );
 }
