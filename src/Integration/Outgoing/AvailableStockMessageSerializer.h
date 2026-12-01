@@ -10,5 +10,7 @@ namespace Reservation
     public:
         static std::string serialize(
             const AvailableStockMessage& message);
+        static AvailableStockMessage deserialize(
+            const std::string& json);
     };
 }
