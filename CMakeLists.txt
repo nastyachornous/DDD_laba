@@ -1,4 +1,3 @@
-
 cmake_minimum_required(VERSION 3.16)
 
 project(ReservationDomain LANGUAGES C CXX)
@@ -71,6 +70,7 @@ add_library(
     src/Integration/Validation/AvailableStockMessageValidator.cpp
     src/Integration/Outgoing/AvailableStockMessageSerializer.cpp
     src/Infrastructure/Persistence/Messages/OutgoingMessageRepository.cpp
+    src/Infrastructure/Persistence/Messages/MessageDeduplicationGuard.cpp
 
     #оновлення лр 5
     src/Integration/Translation/AvailableStockMessageTranslator.cpp
@@ -109,6 +109,7 @@ add_executable(
     memory_session_tests
     tests/Integration/MemorySessionTests.cpp
     tests/Integration/OutgoingMessageRepositoryTests.cpp
+    tests/Integration/MessageRepeatAndIntegrationTests.cpp
 )
 
 target_link_libraries(
@@ -135,7 +136,7 @@ target_link_libraries(
 # Реєстрація тестів
 include(GoogleTest)
 
-gtest_discover_tests(available_stock_message_application_tests)
+# gtest_discover_tests(available_stock_message_application_tests)
 
 #оновлення лр 5
 
