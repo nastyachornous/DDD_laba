@@ -4,6 +4,12 @@
 
 namespace Reservation
 {
+    enum class MessageSaveResult
+    {
+        Saved,
+        Duplicate
+    };
+
     class OutgoingMessageRepository
     {
     public:
@@ -12,7 +18,7 @@ namespace Reservation
 
         void initialize();
 
-        void save(
+        MessageSaveResult save(
             const std::string& messageId,
             const std::string& messageJson);
 

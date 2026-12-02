@@ -10,7 +10,6 @@ namespace Reservation
         std::string contractVersion;
         std::string requestId;
         std::string productId;
-        int availableQuantity;
         int availableQuantity = 0;
     };
 }

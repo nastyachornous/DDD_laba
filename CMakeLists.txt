@@ -40,7 +40,7 @@ endif()
 # Створюємо бібліотеку SQLite
 add_library(sqlite3 STATIC
     ${SQLITE3_SOURCE_FILE}
-)
+ )
 # Знаходимо папку, де лежить sqlite3.h
 get_filename_component(SQLITE3_INCLUDE_DIR
     "${SQLITE3_SOURCE_FILE}"
@@ -66,7 +66,7 @@ add_library(
     src/Integration/Outgoing/AvailableStockMessageFactory.cpp 
     src/Integration/Validation/AvailableStockMessageValidator.cpp 
     src/Integration/Outgoing/AvailableStockMessageSerializer.cpp
-    src/Infrastructure/Persistence/Messages/OutgoingMessageRepository.cpp )
+    src/Infrastructure/Persistence/Messages/OutgoingMessageRepository.cpp  )
 
 target_include_directories(
     reservation_domain
@@ -79,7 +79,7 @@ target_include_directories(
 add_executable(
     reservation_domain_tests
     tests/ReservationDomainTests.cpp
-)
+ )
 target_link_libraries(
     reservation_domain_tests
     PRIVATE
@@ -93,12 +93,23 @@ target_link_libraries(
     sqlite3
 
 )
+# Демонстрація інтеграційного повідомлення
+add_executable(
+    message_demo
+    tests/MessageDemo.cpp
+)
+
+target_link_libraries(
+    message_demo
+    PRIVATE
+    reservation_domain
+)
 
 # 2. Інтеграційні тести сховища
 add_executable(
     memory_session_tests
     tests/Integration/MemorySessionTests.cpp
-    tests/Integration/OutgoingMessageRepositoryTests.cpp)
+    tests/Integration/OutgoingMessageRepositoryTests.cpp )
 
 target_link_libraries(
     memory_session_tests

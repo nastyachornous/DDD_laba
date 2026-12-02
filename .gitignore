@@ -8,3 +8,6 @@ cmake-build-*/
 *.lib
 *.dll
 *.pdb
+.vs/
+out/
+*.db
