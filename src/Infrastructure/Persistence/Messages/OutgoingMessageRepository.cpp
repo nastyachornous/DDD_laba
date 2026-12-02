@@ -1,3 +1,4 @@
+
 #include "OutgoingMessageRepository.h"
 
 #include <sqlite3.h>
@@ -15,9 +16,7 @@ namespace Reservation
     {
         sqlite3* db = nullptr;
 
-        int result = sqlite3_open(databasePath.c_str(), &db);
-
-        if (result != SQLITE_OK)
+        if (sqlite3_open(databasePath.c_str(), &db) != SQLITE_OK)
         {
             std::string error = sqlite3_errmsg(db);
             sqlite3_close(db);
@@ -32,12 +31,8 @@ namespace Reservation
 
         char* errorMessage = nullptr;
 
-        result = sqlite3_exec(
-            db,
-            sql,
-            nullptr,
-            nullptr,
-            &errorMessage
+        int result = sqlite3_exec(
+            db, sql, nullptr, nullptr, &errorMessage
         );
 
         if (result != SQLITE_OK)
@@ -51,7 +46,7 @@ namespace Reservation
         sqlite3_close(db);
     }
 
-    void OutgoingMessageRepository::save(
+    MessageSaveResult OutgoingMessageRepository::save(
         const std::string& messageId,
         const std::string& messageJson)
     {
@@ -64,30 +59,124 @@ namespace Reservation
             throw std::runtime_error(error);
         }
 
-        const char* sql =
-            "INSERT OR REPLACE INTO outgoing_messages "
-            "(message_id, message_json) VALUES (?, ?);";
-
-        sqlite3_stmt* statement = nullptr;
-
-        sqlite3_prepare_v2(db, sql, -1, &statement, nullptr);
-
-        sqlite3_bind_text(
-            statement, 1, messageId.c_str(), -1, SQLITE_TRANSIENT
-        );
-
-        sqlite3_bind_text(
-            statement, 2, messageJson.c_str(), -1, SQLITE_TRANSIENT
-        );
-
-        int result = sqlite3_step(statement);
-
-        sqlite3_finalize(statement);
-        sqlite3_close(db);
-
-        if (result != SQLITE_DONE)
+        try
         {
-            throw std::runtime_error("Failed to save message");
+            // Починаємо транзакцію, щоб перевірка і запис
+            // виконувалися як одна узгоджена операція.
+            char* errorMessage = nullptr;
+
+            int result = sqlite3_exec(
+                db, "BEGIN IMMEDIATE;",
+                nullptr, nullptr, &errorMessage
+            );
+
+            if (result != SQLITE_OK)
+            {
+                std::string error = errorMessage
+                    ? errorMessage : sqlite3_errmsg(db);
+
+                sqlite3_free(errorMessage);
+                throw std::runtime_error(error);
+            }
+
+            // Перевіряємо, чи існує повідомлення з таким ID.
+            const char* selectSql =
+                "SELECT message_json FROM outgoing_messages "
+                "WHERE message_id = ?;";
+
+            sqlite3_stmt* selectStatement = nullptr;
+
+            result = sqlite3_prepare_v2(
+                db, selectSql, -1, &selectStatement, nullptr
+            );
+
+            if (result != SQLITE_OK)
+                throw std::runtime_error(sqlite3_errmsg(db));
+
+            sqlite3_bind_text(
+                selectStatement, 1, messageId.c_str(),
+                -1, SQLITE_TRANSIENT
+            );
+
+            result = sqlite3_step(selectStatement);
+
+            if (result == SQLITE_ROW)
+            {
+                const unsigned char* storedText =
+                    sqlite3_column_text(selectStatement, 0);
+
+                std::string storedJson =
+                    storedText
+                    ? reinterpret_cast<const char*>(storedText)
+                    : "";
+
+                sqlite3_finalize(selectStatement);
+
+                if (storedJson == messageJson)
+                {
+                    sqlite3_exec(
+                        db, "COMMIT;", nullptr, nullptr, nullptr
+                    );
+
+                    sqlite3_close(db);
+                    return MessageSaveResult::Duplicate;
+                }
+
+                throw std::runtime_error(
+                    "Message ID conflict: different message content"
+                );
+            }
+
+            sqlite3_finalize(selectStatement);
+
+            if (result != SQLITE_DONE)
+                throw std::runtime_error(sqlite3_errmsg(db));
+
+            // Якщо повідомлення нове, зберігаємо його.
+            const char* insertSql =
+                "INSERT INTO outgoing_messages "
+                "(message_id, message_json) VALUES (?, ?);";
+
+            sqlite3_stmt* insertStatement = nullptr;
+
+            result = sqlite3_prepare_v2(
+                db, insertSql, -1, &insertStatement, nullptr
+            );
+
+            if (result != SQLITE_OK)
+                throw std::runtime_error(sqlite3_errmsg(db));
+
+            sqlite3_bind_text(
+                insertStatement, 1, messageId.c_str(),
+                -1, SQLITE_TRANSIENT
+            );
+
+            sqlite3_bind_text(
+                insertStatement, 2, messageJson.c_str(),
+                -1, SQLITE_TRANSIENT
+            );
+
+            result = sqlite3_step(insertStatement);
+            sqlite3_finalize(insertStatement);
+
+            if (result != SQLITE_DONE)
+                throw std::runtime_error(sqlite3_errmsg(db));
+
+            sqlite3_exec(
+                db, "COMMIT;", nullptr, nullptr, nullptr
+            );
+
+            sqlite3_close(db);
+            return MessageSaveResult::Saved;
+        }
+        catch (...)
+        {
+            sqlite3_exec(
+                db, "ROLLBACK;", nullptr, nullptr, nullptr
+            );
+
+            sqlite3_close(db);
+            throw;
         }
     }
 
@@ -109,10 +198,13 @@ namespace Reservation
 
         sqlite3_stmt* statement = nullptr;
 
-        sqlite3_prepare_v2(db, sql, -1, &statement, nullptr);
+        sqlite3_prepare_v2(
+            db, sql, -1, &statement, nullptr
+        );
 
         sqlite3_bind_text(
-            statement, 1, messageId.c_str(), -1, SQLITE_TRANSIENT
+            statement, 1, messageId.c_str(),
+            -1, SQLITE_TRANSIENT
         );
 
         std::string result;

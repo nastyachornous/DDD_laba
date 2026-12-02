@@ -103,6 +103,23 @@ target_link_libraries(
     reservation_domain
     GTest::gtest_main
 )
+# Демонстрація інтеграційного повідомлення
+add_executable(
+    message_demo
+    tests/MessageDemo.cpp
+)
+
+target_link_libraries(
+    message_demo
+    PRIVATE
+    reservation_domain
+)
+
+target_link_libraries(
+    message_demo
+    PRIVATE
+    reservation_domain
+)
 
 # 2. Інтеграційні тести сховища
 add_executable(

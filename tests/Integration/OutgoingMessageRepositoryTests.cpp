@@ -382,3 +382,85 @@ TEST(AvailableStockMessageSerializerTests, RejectsNegativeQuantity)
         std::invalid_argument
     );
 }
+
+
+TEST(OutgoingMessageRepositoryTests, DetectsExactDuplicate)
+{
+    const std::string databasePath = "duplicate_test.db";
+    std::remove(databasePath.c_str());
+
+    OutgoingMessageRepository repository(databasePath);
+    repository.initialize();
+
+    const std::string json =
+        R"({"messageId":"MSG-001","availableQuantity":10})";
+
+    EXPECT_EQ(
+        repository.save("MSG-001", json),
+        MessageSaveResult::Saved
+    );
+
+    EXPECT_EQ(
+        repository.save("MSG-001", json),
+        MessageSaveResult::Duplicate
+    );
+
+    EXPECT_EQ(repository.findById("MSG-001"), json);
+
+    std::remove(databasePath.c_str());
+}
+
+TEST(OutgoingMessageRepositoryTests, RejectsDuplicateWithDifferentContent)
+{
+    const std::string databasePath = "conflict_test.db";
+    std::remove(databasePath.c_str());
+
+    OutgoingMessageRepository repository(databasePath);
+    repository.initialize();
+
+    const std::string originalJson =
+        R"({"messageId":"MSG-002","availableQuantity":10})";
+
+    const std::string changedJson =
+        R"({"messageId":"MSG-002","availableQuantity":20})";
+
+    repository.save("MSG-002", originalJson);
+
+    EXPECT_THROW(
+        repository.save("MSG-002", changedJson),
+        std::runtime_error
+    );
+
+    EXPECT_EQ(
+        repository.findById("MSG-002"),
+        originalJson
+    );
+
+    std::remove(databasePath.c_str());
+}
+
+TEST(OutgoingMessageRepositoryTests, KeepsOriginalMessageAfterConflict)
+{
+    const std::string databasePath = "unchanged_test.db";
+    std::remove(databasePath.c_str());
+
+    OutgoingMessageRepository repository(databasePath);
+    repository.initialize();
+
+    const std::string originalJson = R"({"quantity":10})";
+    const std::string changedJson = R"({"quantity":15})";
+
+    repository.save("MSG-003", originalJson);
+
+    EXPECT_THROW(
+        repository.save("MSG-003", changedJson),
+        std::runtime_error
+    );
+
+    const std::string result =
+        repository.findById("MSG-003");
+
+    EXPECT_EQ(result, originalJson);
+
+    std::remove(databasePath.c_str());
+}
