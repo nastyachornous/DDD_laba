@@ -62,19 +62,30 @@ FetchContent_MakeAvailable(nlohmann_json)
 
 # Спільна бібліотека проєкту
 add_library(
+ 
     reservation_domain
+
+    # Domain
     src/Model/ReservationRequest.cpp
+
+    # Application
     src/Application/Services/ReservationService.cpp
+    src/Application/Services/AvailableStockMessageApplicationService.cpp
+
+    # Infrastructure - Persistence
+    src/Infrastructure/Persistence/Database/SQLiteDatabase.cpp
+    src/Infrastructure/Persistence/Database/DatabaseSchema.cpp
+    src/Infrastructure/Persistence/Database/ProductRepository.cpp
     src/Infrastructure/Persistence/MemorySession.cpp
-    src/Integration/Outgoing/AvailableStockMessageFactory.cpp
-    src/Integration/Validation/AvailableStockMessageValidator.cpp
-    src/Integration/Outgoing/AvailableStockMessageSerializer.cpp
     src/Infrastructure/Persistence/Messages/OutgoingMessageRepository.cpp
     src/Infrastructure/Persistence/Messages/MessageDeduplicationGuard.cpp
 
-    #оновлення лр 5
+    # Integration
+    src/Integration/Outgoing/AvailableStockMessageFactory.cpp
+    src/Integration/Validation/AvailableStockMessageValidator.cpp
+    src/Integration/Outgoing/AvailableStockMessageSerializer.cpp
     src/Integration/Translation/AvailableStockMessageTranslator.cpp
-    src/Application/Services/AvailableStockMessageApplicationService.cpp
+   
 )
 
 target_include_directories(
@@ -127,6 +138,9 @@ add_executable(
     tests/Integration/MemorySessionTests.cpp
     tests/Integration/OutgoingMessageRepositoryTests.cpp
     tests/Integration/MessageRepeatAndIntegrationTests.cpp
+    tests/Integration/DatabaseSchemaTests.cpp
+    tests/Integration/ProductRepositoryTests.cpp
+
 )
 
 target_link_libraries(
