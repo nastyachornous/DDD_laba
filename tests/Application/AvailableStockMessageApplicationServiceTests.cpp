@@ -12,40 +12,40 @@
 using namespace ReservationDomain;
 using namespace ReservationApplication;
 
-// Тестовий репозиторій, який імітує збереження заявки.
 class TestReservationRepository : public IReservationRepository
 {
 private:
     std::optional<ReservationRequest> request;
 
 public:
+    std::optional<ReservationDomain::Reservation> savedReservation;
     explicit TestReservationRepository(
-        const ReservationRequest &initialRequest)
+        const ReservationRequest& initialRequest)
         : request(initialRequest)
     {
     }
 
-    // оновлення лр 5
-    //  Повертаємо тестову заявку, якщо вона існує.
     std::optional<ReservationRequest> findById(
-        const RequestId &id) override
+        const RequestId& id) override
     {
         return request;
     }
 
-    // оновлення лр 5
-    //  Очищаємо репозиторій для тесту відсутньої заявки.
     void clear()
     {
         request.reset();
     }
 
-    void save(const ReservationRequest &updatedRequest) override
+    void save(const ReservationRequest& updatedRequest) override
     {
         request = updatedRequest;
     }
+    void saveReservation(
+        const ReservationDomain::Reservation& reservation) override
+    {
+        savedReservation = reservation;
+    }
 };
-
 // Тестова реалізація Unit of Work.
 class TestUnitOfWork : public IUnitOfWork
 {

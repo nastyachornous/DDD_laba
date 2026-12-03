@@ -18,6 +18,9 @@ namespace ReservationApplication
 
         virtual void save(
             const ReservationDomain::ReservationRequest &request) = 0;
+    
+        virtual void saveReservation(
+            const ReservationDomain::Reservation& reservation) = 0;
     };
 
 }

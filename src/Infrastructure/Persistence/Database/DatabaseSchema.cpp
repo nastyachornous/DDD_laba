@@ -1,6 +1,52 @@
 
 #include "DatabaseSchema.h"
 
+#include <sqlite3.h>
+#include <stdexcept>
+#include <string>
+
+namespace
+{
+    bool hasColumn(
+        sqlite3* connection,
+        const std::string& tableName,
+        const std::string& columnName)
+    {
+        const std::string sql =
+            "PRAGMA table_info(" + tableName + ");";
+
+        sqlite3_stmt* statement = nullptr;
+
+        if (sqlite3_prepare_v2(
+            connection,
+            sql.c_str(),
+            -1,
+            &statement,
+            nullptr) != SQLITE_OK)
+        {
+            throw std::runtime_error(sqlite3_errmsg(connection));
+        }
+
+        bool found = false;
+
+        while (sqlite3_step(statement) == SQLITE_ROW)
+        {
+            const unsigned char* name =
+                sqlite3_column_text(statement, 1);
+
+            if (name &&
+                columnName == reinterpret_cast<const char*>(name))
+            {
+                found = true;
+                break;
+            }
+        }
+
+        sqlite3_finalize(statement);
+        return found;
+    }
+}
+
 void DatabaseSchema::createTables(SQLiteDatabase& database)
 {
     database.execute(R"(
@@ -25,7 +71,9 @@ void DatabaseSchema::createTables(SQLiteDatabase& database)
 
         CREATE TABLE IF NOT EXISTS reservation_requests (
             request_id TEXT PRIMARY KEY,
+            department_id TEXT NOT NULL DEFAULT '',
             status TEXT NOT NULL,
+            rejection_reason TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
 
@@ -85,4 +133,29 @@ void DatabaseSchema::createTables(SQLiteDatabase& database)
             processed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
     )");
+
+    sqlite3* connection = database.getConnection();
+
+    // Міграція для вже створеної бази даних.
+    if (!hasColumn(
+        connection,
+        "reservation_requests",
+        "department_id"))
+    {
+        database.execute(R"(
+            ALTER TABLE reservation_requests
+            ADD COLUMN department_id TEXT NOT NULL DEFAULT '';
+        )");
+    }
+
+    if (!hasColumn(
+        connection,
+        "reservation_requests",
+        "rejection_reason"))
+    {
+        database.execute(R"(
+            ALTER TABLE reservation_requests
+            ADD COLUMN rejection_reason TEXT NOT NULL DEFAULT '';
+        )");
+    }
 }
