@@ -134,6 +134,18 @@ target_link_libraries(
     reservation_domain
 )
 
+# Демонстрація роботи з файловою SQLite базою даних
+add_executable(
+    sqlite_database_demo
+    tests/SQLiteDatabaseDemo.cpp
+)
+
+target_link_libraries(
+    sqlite_database_demo
+    PRIVATE
+    reservation_domain
+)
+
 # 2. Інтеграційні тести сховища
 add_executable(
     memory_session_tests
