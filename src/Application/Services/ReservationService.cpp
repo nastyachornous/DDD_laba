@@ -35,6 +35,11 @@ namespace ReservationApplication
 
             repository.save(*request);
 
+            if (reservation.has_value())
+            {
+                repository.saveReservation(*reservation);
+            }
+
             unitOfWork.commit();
 
             return {

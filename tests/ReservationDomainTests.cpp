@@ -24,11 +24,12 @@ namespace
     {
     public:
         std::optional<ReservationRequest> storedRequest;
+        std::optional<ReservationDomain::Reservation> storedReservation;
         bool saveCalled = false;
         bool failSave = false;
 
         std::optional<ReservationRequest> findById(
-            const RequestId &requestId) override
+            const RequestId& requestId) override
         {
             if (!storedRequest.has_value())
             {
@@ -43,7 +44,7 @@ namespace
             return storedRequest;
         }
 
-        void save(const ReservationRequest &request) override
+        void save(const ReservationRequest& request) override
         {
             saveCalled = true;
 
@@ -53,6 +54,12 @@ namespace
             }
 
             storedRequest = request;
+        }
+
+        void saveReservation(
+            const ReservationDomain::Reservation& reservation) override
+        {
+            storedReservation = reservation;
         }
     };
 

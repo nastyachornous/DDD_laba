@@ -95,6 +95,11 @@ namespace Reservation
 
     std::size_t MessageDeduplicationGuard::size() const
     {
+        if (repository_ != nullptr)
+        {
+            return repository_->count();
+        }
+
         return memoryRecords_.size();
     }
 }

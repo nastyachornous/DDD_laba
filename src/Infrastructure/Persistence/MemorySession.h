@@ -9,6 +9,7 @@
 #include <optional>
 #include <memory>
 #include <stdexcept>
+#include <vector>
 
 namespace ReservationInfrastructure
 {
@@ -39,7 +40,8 @@ namespace ReservationInfrastructure
         std::shared_ptr<MemoryStorage> storage_;
         std::unordered_map<std::string, StagedChange> stagedChanges_;
         std::unordered_map<std::string, long> loadedRevisions_;
-
+        std::vector<ReservationDomain::Reservation> reservations_;
+        std::vector<ReservationDomain::Reservation> stagedReservations_;
     public:
         MemorySession() : storage_(std::make_shared<MemoryStorage>()) {}
         explicit MemorySession(std::shared_ptr<MemoryStorage> sharedStorage)
@@ -49,7 +51,8 @@ namespace ReservationInfrastructure
         findById(const ReservationDomain::RequestId &requestId) override;
 
         void save(const ReservationDomain::ReservationRequest &request) override;
-
+        void saveReservation(
+            const ReservationDomain::Reservation& reservation) override;
         void commit() override;
         void rollback() override;
 

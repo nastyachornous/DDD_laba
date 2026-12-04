@@ -62,21 +62,37 @@ FetchContent_MakeAvailable(nlohmann_json)
 
 # Спільна бібліотека проєкту
 add_library(
+ 
     reservation_domain
+
+    # Domain
     src/Model/ReservationRequest.cpp
+
+    # Application
     src/Application/Services/ReservationService.cpp
+    src/Application/Services/AvailableStockMessageApplicationService.cpp
+    src/Application/Services/StockUpdateApplicationService.cpp
+
+    # Infrastructure - Persistence
+    src/Infrastructure/Persistence/Database/SQLiteDatabase.cpp
+    src/Infrastructure/Persistence/Database/DatabaseSchema.cpp
+    src/Infrastructure/Persistence/Database/ProductRepository.cpp
     src/Infrastructure/Persistence/MemorySession.cpp
-    src/Integration/Outgoing/AvailableStockMessageFactory.cpp
-    src/Integration/Validation/AvailableStockMessageValidator.cpp
-    src/Integration/Outgoing/AvailableStockMessageSerializer.cpp
     src/Infrastructure/Persistence/Messages/OutgoingMessageRepository.cpp
     src/Infrastructure/Persistence/Messages/MessageDeduplicationGuard.cpp
     src/Infrastructure/Messaging/Inbox/InboxRepository.cpp
     src/Infrastructure/Messaging/Inbox/InboxProcessor.cpp
+    src/Infrastructure/Persistence/SQLiteReservationSession.cpp
+    src/Infrastructure/Persistence/Database/SQLiteStockAvailabilityAdapter.cpp
+    src/Infrastructure/Persistence/Messages/SQLiteOutboxRepository.cpp
+    src/Infrastructure/Persistence/Database/SQLiteTransactionBoundary.cpp
 
-    #оновлення лр 5
+    # Integration
+    src/Integration/Outgoing/AvailableStockMessageFactory.cpp
+    src/Integration/Validation/AvailableStockMessageValidator.cpp
+    src/Integration/Outgoing/AvailableStockMessageSerializer.cpp
     src/Integration/Translation/AvailableStockMessageTranslator.cpp
-    src/Application/Services/AvailableStockMessageApplicationService.cpp
+   
 )
 
 target_include_directories(
@@ -124,12 +140,30 @@ target_link_libraries(
     reservation_domain
 )
 
+# Демонстрація роботи з файловою SQLite базою даних
+add_executable(
+    sqlite_database_demo
+    tests/SQLiteDatabaseDemo.cpp
+)
+
+target_link_libraries(
+    sqlite_database_demo
+    PRIVATE
+    reservation_domain
+)
+
 # 2. Інтеграційні тести сховища
 add_executable(
     memory_session_tests
     tests/Integration/MemorySessionTests.cpp
     tests/Integration/OutgoingMessageRepositoryTests.cpp
     tests/Integration/MessageRepeatAndIntegrationTests.cpp
+    tests/Integration/DatabaseSchemaTests.cpp
+    tests/Integration/ProductRepositoryTests.cpp
+    tests/Integration/SQLiteReservationSessionTests.cpp
+    tests/Integration/SQLiteStockAvailabilityAdapterTests.cpp
+    tests/Integration/SQLiteReservationServiceIntegrationTests.cpp
+    tests/Integration/StockUpdateOutboxAtomicityTests.cpp
 )
 
 target_link_libraries(
@@ -153,29 +187,13 @@ target_link_libraries(
     GTest::gtest_main
 )
 
-# Реєстрація тестів
-include(GoogleTest)
-
-# gtest_discover_tests(available_stock_message_application_tests)
-
-#оновлення лр 5
-
+# Реєстрація тестів Google Test
 enable_testing()
 
-add_test(
-    NAME ReservationDomainTests
-    COMMAND reservation_domain_tests
-)
+include(GoogleTest)
 
-add_test(
-    NAME MemorySessionTests
-    COMMAND memory_session_tests
-)
+gtest_discover_tests(reservation_domain_tests)
 
-#оновлення лр 5
-add_test(
-    NAME AvailableStockMessageApplicationServiceTests
-    COMMAND available_stock_message_application_tests
-)
+gtest_discover_tests(memory_session_tests)
 
-#кінець завдання
+gtest_discover_tests(available_stock_message_application_tests)

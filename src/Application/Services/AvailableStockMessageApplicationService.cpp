@@ -1,4 +1,4 @@
-// лабораторна 5 - чорноус анастасія
+
 #include "AvailableStockMessageApplicationService.h"
 #include "../../Integration/Translation/AvailableStockMessageTranslator.h"
 #include <stdexcept>
@@ -7,16 +7,16 @@ namespace ReservationApplication
 {
     AvailableStockMessageApplicationService::
         AvailableStockMessageApplicationService(
-            IReservationRepository &repository,
-            IUnitOfWork &unitOfWork)
+            IReservationRepository& repository,
+            IUnitOfWork& unitOfWork)
         : repository(repository),
-          unitOfWork(unitOfWork)
+        unitOfWork(unitOfWork)
     {
     }
 
     MessageProcessingResult
-    AvailableStockMessageApplicationService::processMessage(
-        const Reservation::AvailableStockMessage &message)
+        AvailableStockMessageApplicationService::processMessage(
+            const Reservation::AvailableStockMessage& message)
     {
         // Перетворюємо зовнішнє повідомлення на локальні типи.
         auto stockData =
@@ -33,7 +33,7 @@ namespace ReservationApplication
 
         try
         {
-            // Перевіряємо, чи відповідає товар у повідомленні заявці.
+            // Перевіряємо відповідність товару заявці.
             if (!(request->getProductId() == stockData.productId))
             {
                 throw std::invalid_argument(
@@ -44,24 +44,29 @@ namespace ReservationApplication
             auto reservation =
                 request->process(stockData.availableQuantity);
 
-            // Зберігаємо змінений стан заявки та підтверджуємо транзакцію.
+            // Якщо резервування створено, зберігаємо його.
+            if (reservation.has_value())
+            {
+                repository.saveReservation(*reservation);
+            }
+
+            // Зберігаємо змінений стан заявки.
             repository.save(*request);
+
+            // Підтверджуємо транзакцію.
             unitOfWork.commit();
 
-            // Повертаємо результат доменної обробки.
+            // Повертаємо результат обробки.
             return {
                 request->getStatus(),
                 reservation,
-                request->getRejectionReason()};
+                request->getRejectionReason() };
         }
         catch (...)
         {
-            // У разі технічної помилки або некоректних даних
-            // скасовуємо транзакцію та передаємо помилку далі.
+            // У разі помилки скасовуємо транзакцію.
             unitOfWork.rollback();
             throw;
         }
     }
 }
-
-// кінець завдання

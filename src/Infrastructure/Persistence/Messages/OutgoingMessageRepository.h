@@ -1,7 +1,8 @@
+
 #pragma once
 
 #include <string>
-
+#include <cstddef>
 namespace Reservation
 {
     enum class MessageSaveResult
@@ -12,6 +13,9 @@ namespace Reservation
 
     class OutgoingMessageRepository
     {
+    private:
+        std::string databasePath;
+
     public:
         explicit OutgoingMessageRepository(
             const std::string& databasePath);
@@ -25,7 +29,6 @@ namespace Reservation
         std::string findById(
             const std::string& messageId);
 
-    private:
-        std::string databasePath;
+        std::size_t count() const;
     };
 }
