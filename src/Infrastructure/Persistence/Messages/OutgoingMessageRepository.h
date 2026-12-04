@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include <string>
@@ -12,6 +13,9 @@ namespace Reservation
 
     class OutgoingMessageRepository
     {
+    private:
+        std::string databasePath;
+
     public:
         explicit OutgoingMessageRepository(
             const std::string& databasePath);
@@ -24,8 +28,5 @@ namespace Reservation
 
         std::string findById(
             const std::string& messageId);
-
-    private:
-        std::string databasePath;
     };
 }

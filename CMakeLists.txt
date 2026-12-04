@@ -71,6 +71,7 @@ add_library(
     # Application
     src/Application/Services/ReservationService.cpp
     src/Application/Services/AvailableStockMessageApplicationService.cpp
+    src/Application/Services/StockUpdateApplicationService.cpp
 
     # Infrastructure - Persistence
     src/Infrastructure/Persistence/Database/SQLiteDatabase.cpp
@@ -81,6 +82,8 @@ add_library(
     src/Infrastructure/Persistence/Messages/MessageDeduplicationGuard.cpp
     src/Infrastructure/Persistence/SQLiteReservationSession.cpp
     src/Infrastructure/Persistence/Database/SQLiteStockAvailabilityAdapter.cpp
+    src/Infrastructure/Persistence/Messages/SQLiteOutboxRepository.cpp
+    src/Infrastructure/Persistence/Database/SQLiteTransactionBoundary.cpp
 
     # Integration
     src/Integration/Outgoing/AvailableStockMessageFactory.cpp
@@ -157,6 +160,7 @@ add_executable(
     tests/Integration/SQLiteReservationSessionTests.cpp
     tests/Integration/SQLiteStockAvailabilityAdapterTests.cpp
     tests/Integration/SQLiteReservationServiceIntegrationTests.cpp
+    tests/Integration/StockUpdateOutboxAtomicityTests.cpp
 )
 
 target_link_libraries(
