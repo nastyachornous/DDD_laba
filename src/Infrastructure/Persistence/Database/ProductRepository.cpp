@@ -4,10 +4,79 @@
 #include <sqlite3.h>
 #include <stdexcept>
 #include <string>
+#include <memory>
 
 ProductRepository::ProductRepository(SQLiteDatabase& database)
     : database(database)
 {
+}
+
+namespace
+{
+    struct StatementDeleter
+    {
+        void operator()(sqlite3_stmt* statement) const
+        {
+            if (statement)
+                sqlite3_finalize(statement);
+        }
+    };
+
+    using StatementPtr =
+        std::unique_ptr<sqlite3_stmt, StatementDeleter>;
+
+    StatementPtr prepareStatement(
+        sqlite3* connection,
+        const char* sql)
+    {
+        sqlite3_stmt* statement = nullptr;
+
+        int result = sqlite3_prepare_v2(
+            connection, sql, -1, &statement, nullptr
+        );
+
+        if (result != SQLITE_OK)
+        {
+            std::string error = sqlite3_errmsg(connection);
+
+            if (statement)
+                sqlite3_finalize(statement);
+
+            throw std::runtime_error(error);
+        }
+
+        return StatementPtr(statement);
+    }
+
+    void bindText(
+        sqlite3* connection,
+        sqlite3_stmt* statement,
+        int index,
+        const std::string& value)
+    {
+        int result = sqlite3_bind_text(
+            statement,
+            index,
+            value.c_str(),
+            -1,
+            SQLITE_TRANSIENT
+        );
+
+        if (result != SQLITE_OK)
+            throw std::runtime_error(sqlite3_errmsg(connection));
+    }
+
+    void bindInt(
+        sqlite3* connection,
+        sqlite3_stmt* statement,
+        int index,
+        int value)
+    {
+        int result = sqlite3_bind_int(statement, index, value);
+
+        if (result != SQLITE_OK)
+            throw std::runtime_error(sqlite3_errmsg(connection));
+    }
 }
 
 void ProductRepository::addProduct(const Product& product)
@@ -27,8 +96,6 @@ void ProductRepository::addProduct(const Product& product)
 
     try
     {
-        sqlite3_stmt* statement = nullptr;
-
         const char* productSql = R"(
             INSERT INTO products (
                 product_id,
@@ -38,30 +105,24 @@ void ProductRepository::addProduct(const Product& product)
             VALUES (?, ?, ?);
         )";
 
-        if (sqlite3_prepare_v2(
-            connection, productSql, -1, &statement, nullptr) != SQLITE_OK)
-        {
+        auto productStatement =
+            prepareStatement(connection, productSql);
+
+        bindText(connection, productStatement.get(),
+            1, product.productId);
+
+        bindText(connection, productStatement.get(),
+            2, product.productName);
+
+        bindText(connection, productStatement.get(),
+            3, product.description);
+
+        int result = sqlite3_step(productStatement.get());
+
+        if (result != SQLITE_DONE)
             throw std::runtime_error(sqlite3_errmsg(connection));
-        }
 
-        sqlite3_bind_text(
-            statement, 1, product.productId.c_str(), -1, SQLITE_TRANSIENT);
-
-        sqlite3_bind_text(
-            statement, 2, product.productName.c_str(), -1, SQLITE_TRANSIENT);
-
-        sqlite3_bind_text(
-            statement, 3, product.description.c_str(), -1, SQLITE_TRANSIENT);
-
-        if (sqlite3_step(statement) != SQLITE_DONE)
-        {
-            std::string error = sqlite3_errmsg(connection);
-            sqlite3_finalize(statement);
-            throw std::runtime_error(error);
-        }
-
-        sqlite3_finalize(statement);
-        statement = nullptr;
+        productStatement.reset();
 
         const char* stockSql = R"(
             INSERT INTO stock_balances (
@@ -72,35 +133,37 @@ void ProductRepository::addProduct(const Product& product)
             VALUES (?, ?, ?);
         )";
 
-        if (sqlite3_prepare_v2(
-            connection, stockSql, -1, &statement, nullptr) != SQLITE_OK)
-        {
+        auto stockStatement =
+            prepareStatement(connection, stockSql);
+
+        bindText(connection, stockStatement.get(),
+            1, product.productId);
+
+        bindInt(connection, stockStatement.get(),
+            2, product.quantityOnHand);
+
+        bindInt(connection, stockStatement.get(),
+            3, product.reservedQuantity);
+
+        result = sqlite3_step(stockStatement.get());
+
+        if (result != SQLITE_DONE)
             throw std::runtime_error(sqlite3_errmsg(connection));
-        }
 
-        sqlite3_bind_text(
-            statement, 1, product.productId.c_str(), -1, SQLITE_TRANSIENT);
-
-        sqlite3_bind_int(
-            statement, 2, product.quantityOnHand);
-
-        sqlite3_bind_int(
-            statement, 3, product.reservedQuantity);
-
-        if (sqlite3_step(statement) != SQLITE_DONE)
-        {
-            std::string error = sqlite3_errmsg(connection);
-            sqlite3_finalize(statement);
-            throw std::runtime_error(error);
-        }
-
-        sqlite3_finalize(statement);
+        stockStatement.reset();
 
         database.execute("COMMIT;");
     }
     catch (...)
     {
-        database.execute("ROLLBACK;");
+        sqlite3_exec(
+            connection,
+            "ROLLBACK;",
+            nullptr,
+            nullptr,
+            nullptr
+        );
+
         throw;
     }
 }
@@ -121,38 +184,30 @@ std::optional<Product> ProductRepository::getProduct(
         WHERE p.product_id = ?;
     )";
 
-    sqlite3_stmt* statement = nullptr;
     sqlite3* connection = database.getConnection();
 
-    if (sqlite3_prepare_v2(
-        connection, sql, -1, &statement, nullptr) != SQLITE_OK)
-    {
-        throw std::runtime_error(sqlite3_errmsg(connection));
-    }
+    auto statement = prepareStatement(connection, sql);
 
-    sqlite3_bind_text(
-        statement, 1, productId.c_str(), -1, SQLITE_TRANSIENT);
+    bindText(connection, statement.get(), 1, productId);
 
-    int result = sqlite3_step(statement);
+    int result = sqlite3_step(statement.get());
 
     if (result == SQLITE_DONE)
-    {
-        sqlite3_finalize(statement);
         return std::nullopt;
-    }
 
     if (result != SQLITE_ROW)
-    {
-        std::string error = sqlite3_errmsg(connection);
-        sqlite3_finalize(statement);
-        throw std::runtime_error(error);
-    }
+        throw std::runtime_error(sqlite3_errmsg(connection));
 
     Product product;
 
-    const unsigned char* id = sqlite3_column_text(statement, 0);
-    const unsigned char* name = sqlite3_column_text(statement, 1);
-    const unsigned char* description = sqlite3_column_text(statement, 2);
+    const unsigned char* id =
+        sqlite3_column_text(statement.get(), 0);
+
+    const unsigned char* name =
+        sqlite3_column_text(statement.get(), 1);
+
+    const unsigned char* description =
+        sqlite3_column_text(statement.get(), 2);
 
     product.productId = id
         ? reinterpret_cast<const char*>(id) : "";
@@ -163,10 +218,11 @@ std::optional<Product> ProductRepository::getProduct(
     product.description = description
         ? reinterpret_cast<const char*>(description) : "";
 
-    product.quantityOnHand = sqlite3_column_int(statement, 3);
-    product.reservedQuantity = sqlite3_column_int(statement, 4);
+    product.quantityOnHand =
+        sqlite3_column_int(statement.get(), 3);
 
-    sqlite3_finalize(statement);
+    product.reservedQuantity =
+        sqlite3_column_int(statement.get(), 4);
 
     return product;
 }
@@ -190,36 +246,23 @@ void ProductRepository::updateStock(
         WHERE product_id = ?;
     )";
 
-    sqlite3_stmt* statement = nullptr;
     sqlite3* connection = database.getConnection();
 
-    if (sqlite3_prepare_v2(
-        connection, sql, -1, &statement, nullptr) != SQLITE_OK)
-    {
+    auto statement = prepareStatement(connection, sql);
+
+    bindInt(connection, statement.get(), 1, quantityOnHand);
+    bindInt(connection, statement.get(), 2, reservedQuantity);
+    bindText(connection, statement.get(), 3, productId);
+
+    int result = sqlite3_step(statement.get());
+
+    if (result != SQLITE_DONE)
         throw std::runtime_error(sqlite3_errmsg(connection));
-    }
-
-    sqlite3_bind_int(statement, 1, quantityOnHand);
-    sqlite3_bind_int(statement, 2, reservedQuantity);
-
-    sqlite3_bind_text(
-        statement, 3, productId.c_str(), -1, SQLITE_TRANSIENT);
-
-    if (sqlite3_step(statement) != SQLITE_DONE)
-    {
-        std::string error = sqlite3_errmsg(connection);
-        sqlite3_finalize(statement);
-        throw std::runtime_error(error);
-    }
 
     int changedRows = sqlite3_changes(connection);
 
-    sqlite3_finalize(statement);
-
     if (changedRows == 0)
-    {
         throw std::runtime_error("Product stock not found");
-    }
 }
 
 int ProductRepository::getAvailableQuantity(
@@ -228,9 +271,7 @@ int ProductRepository::getAvailableQuantity(
     auto product = getProduct(productId);
 
     if (!product)
-    {
         throw std::runtime_error("Product not found");
-    }
 
     return product->getAvailableQuantity();
 }

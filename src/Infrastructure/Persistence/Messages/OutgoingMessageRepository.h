@@ -2,7 +2,7 @@
 #pragma once
 
 #include <string>
-
+#include <cstddef>
 namespace Reservation
 {
     enum class MessageSaveResult
@@ -28,5 +28,7 @@ namespace Reservation
 
         std::string findById(
             const std::string& messageId);
+
+        std::size_t count() const;
     };
 }
