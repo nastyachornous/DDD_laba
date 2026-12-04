@@ -80,6 +80,8 @@ add_library(
     src/Infrastructure/Persistence/MemorySession.cpp
     src/Infrastructure/Persistence/Messages/OutgoingMessageRepository.cpp
     src/Infrastructure/Persistence/Messages/MessageDeduplicationGuard.cpp
+    src/Infrastructure/Messaging/Inbox/InboxRepository.cpp
+    src/Infrastructure/Messaging/Inbox/InboxProcessor.cpp
     src/Infrastructure/Persistence/SQLiteReservationSession.cpp
     src/Infrastructure/Persistence/Database/SQLiteStockAvailabilityAdapter.cpp
     src/Infrastructure/Persistence/Messages/SQLiteOutboxRepository.cpp
@@ -111,6 +113,7 @@ target_link_libraries(
 add_executable(
     reservation_domain_tests
     tests/ReservationDomainTests.cpp
+    tests/Integration/InboxIdempotencyTests.cpp
 )
 
 target_link_libraries(
