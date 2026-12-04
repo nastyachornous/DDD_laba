@@ -71,6 +71,8 @@ add_library(
     src/Integration/Outgoing/AvailableStockMessageSerializer.cpp
     src/Infrastructure/Persistence/Messages/OutgoingMessageRepository.cpp
     src/Infrastructure/Persistence/Messages/MessageDeduplicationGuard.cpp
+    src/Infrastructure/Messaging/Inbox/InboxRepository.cpp
+    src/Infrastructure/Messaging/Inbox/InboxProcessor.cpp
 
     #оновлення лр 5
     src/Integration/Translation/AvailableStockMessageTranslator.cpp
@@ -95,6 +97,7 @@ target_link_libraries(
 add_executable(
     reservation_domain_tests
     tests/ReservationDomainTests.cpp
+    tests/Integration/InboxIdempotencyTests.cpp
 )
 
 target_link_libraries(

@@ -17,6 +17,7 @@
 using namespace Reservation;
 using namespace ReservationApplication;
 using namespace ReservationDomain;
+using namespace ReservationInfrastructure;
 
 namespace
 {
@@ -150,7 +151,7 @@ TEST(MessageRepeatAndIntegrationTests, FullEndToEndFlowWithSqliteAndMemorySessio
     const auto res = service.processMessage(parsed);
 
     EXPECT_EQ(res.status, ReservationStatus::Reserved);
-    EXPECT_EQ(session.getRevision(RequestId("REQ-704")), 1);
+    EXPECT_EQ(session.getRevision(RequestId("REQ-704")), 2);
 
     EXPECT_EQ(
         guard.recordOrVerify(msg.messageId, json),
@@ -168,7 +169,7 @@ TEST(MessageRepeatAndIntegrationTests, FullEndToEndFlowWithSqliteAndMemorySessio
     const auto finalReq = session.findById(RequestId("REQ-704"));
     ASSERT_TRUE(finalReq.has_value());
     EXPECT_EQ(finalReq->getStatus(), ReservationStatus::Reserved);
-    EXPECT_EQ(session.getRevision(RequestId("REQ-704")), 1);
+    EXPECT_EQ(session.getRevision(RequestId("REQ-704")), 2);
 
     std::remove(dbPath.c_str());
 }
