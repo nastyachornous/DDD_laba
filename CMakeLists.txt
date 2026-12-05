@@ -1,3 +1,4 @@
+
 cmake_minimum_required(VERSION 3.16)
 
 project(ReservationDomain LANGUAGES C CXX)
@@ -62,7 +63,6 @@ FetchContent_MakeAvailable(nlohmann_json)
 
 # Спільна бібліотека проєкту
 add_library(
- 
     reservation_domain
 
     # Domain
@@ -82,6 +82,7 @@ add_library(
     src/Infrastructure/Persistence/Messages/MessageDeduplicationGuard.cpp
     src/Infrastructure/Messaging/Inbox/InboxRepository.cpp
     src/Infrastructure/Messaging/Inbox/InboxProcessor.cpp
+    src/Infrastructure/Messaging/Outbox/OutboxDeliveryProtocol.cpp
     src/Infrastructure/Persistence/SQLiteReservationSession.cpp
     src/Infrastructure/Persistence/Database/SQLiteStockAvailabilityAdapter.cpp
     src/Infrastructure/Persistence/Messages/SQLiteOutboxRepository.cpp
@@ -92,7 +93,6 @@ add_library(
     src/Integration/Validation/AvailableStockMessageValidator.cpp
     src/Integration/Outgoing/AvailableStockMessageSerializer.cpp
     src/Integration/Translation/AvailableStockMessageTranslator.cpp
-   
 )
 
 target_include_directories(
@@ -122,16 +122,11 @@ target_link_libraries(
     reservation_domain
     GTest::gtest_main
 )
+
 # Демонстрація інтеграційного повідомлення
 add_executable(
     message_demo
     tests/MessageDemo.cpp
-)
-
-target_link_libraries(
-    message_demo
-    PRIVATE
-    reservation_domain
 )
 
 target_link_libraries(
@@ -164,6 +159,7 @@ add_executable(
     tests/Integration/SQLiteStockAvailabilityAdapterTests.cpp
     tests/Integration/SQLiteReservationServiceIntegrationTests.cpp
     tests/Integration/StockUpdateOutboxAtomicityTests.cpp
+    tests/Integration/OutboxDeliveryProtocolTests.cpp
 )
 
 target_link_libraries(
