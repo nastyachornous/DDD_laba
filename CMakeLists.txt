@@ -72,6 +72,8 @@ add_library(
     src/Application/Services/ReservationService.cpp
     src/Application/Services/AvailableStockMessageApplicationService.cpp
     src/Application/Services/StockUpdateApplicationService.cpp
+    src/Application/ReadModels/ReservationReadModel.cpp
+    src/Application/ReadModels/ReservationQueueProjector.cpp
 
     # Infrastructure - Persistence
     src/Infrastructure/Persistence/Database/SQLiteDatabase.cpp
@@ -183,13 +185,24 @@ target_link_libraries(
     GTest::gtest_main
 )
 
+# 4. Тести моделей читання та проєкцій (ЛР 7)
+add_executable(
+    read_model_tests
+    tests/ReadModels/ProjectionTests.cpp
+)
+
+target_link_libraries(
+    read_model_tests
+    PRIVATE
+    reservation_domain
+    GTest::gtest_main
+)
+
 # Реєстрація тестів Google Test
 enable_testing()
 
-include(GoogleTest)
-
-gtest_discover_tests(reservation_domain_tests)
-
-gtest_discover_tests(memory_session_tests)
-
+add_test(NAME ReservationDomainTests COMMAND reservation_domain_tests)
+add_test(NAME MemorySessionTests COMMAND memory_session_tests)
+add_test(NAME AvailableStockMessageApplicationServiceTests COMMAND available_stock_message_application_tests)
+add_test(NAME ReadModelTests COMMAND read_model_tests)
 gtest_discover_tests(available_stock_message_application_tests)
