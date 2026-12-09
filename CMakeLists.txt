@@ -16,7 +16,7 @@ FetchContent_Declare(
 )
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
-
+include(GoogleTest)
 # Підключення SQLite
 FetchContent_Declare(
     sqlite3
@@ -74,6 +74,8 @@ add_library(
     src/Application/Services/StockUpdateApplicationService.cpp
     src/Application/ReadModels/ReservationReadModel.cpp
     src/Application/ReadModels/ReservationQueueProjector.cpp
+    src/Application/Queries/ReservationReadQueryService.cpp
+    src/Application/Queries/ReservationProjectionRebuilder.cpp
 
     # Infrastructure - Persistence
     src/Infrastructure/Persistence/Database/SQLiteDatabase.cpp
@@ -185,12 +187,12 @@ target_link_libraries(
     GTest::gtest_main
 )
 
-# 4. Тести моделей читання та проєкцій (ЛР 7)
+# 4. Тести моделей читання, запитів та перебудови проєкцій (ЛР 7)
 add_executable(
     read_model_tests
     tests/ReadModels/ProjectionTests.cpp
+    tests/ReadModels/ReservationQueryAndRebuildTests.cpp
 )
-
 target_link_libraries(
     read_model_tests
     PRIVATE
@@ -206,3 +208,6 @@ add_test(NAME MemorySessionTests COMMAND memory_session_tests)
 add_test(NAME AvailableStockMessageApplicationServiceTests COMMAND available_stock_message_application_tests)
 add_test(NAME ReadModelTests COMMAND read_model_tests)
 gtest_discover_tests(available_stock_message_application_tests)
+gtest_discover_tests(read_model_tests)
+gtest_discover_tests(reservation_domain_tests)
+gtest_discover_tests(memory_session_tests)
